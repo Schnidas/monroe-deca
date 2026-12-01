@@ -66,10 +66,10 @@ li + li { margin-top: 6px; }
 .mark { width: 28px; height: 28px; border-radius: var(--r-ctl); border: 1px solid var(--line-hi); background: var(--raised); display: grid; place-items: center; font-family: var(--mono); font-weight: 600; font-size: 13px; color: var(--text); flex: none; }
 .lockup b { display: block; font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
 .lockup span { display: block; font-size: 12px; color: var(--text-3); }
-.search-trigger { display: flex; align-items: center; gap: 8px; width: 100%; height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--surface); color: var(--text-3); font-size: 13px; transition: border-color var(--ease); margin-bottom: 18px; }
+.search-trigger { white-space: nowrap; display: flex; align-items: center; gap: 8px; width: 100%; height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--surface); color: var(--text-3); font-size: 13px; transition: border-color var(--ease); margin-bottom: 18px; }
 .search-trigger:hover { border-color: var(--line-hi); color: var(--text-2); }
 .search-trigger .kbd { margin-left: auto; }
-.kbd { font-family: var(--mono); font-size: 11px; line-height: 1; padding: 3px 5px; border-radius: 4px; border: 1px solid var(--line); color: var(--text-3); background: var(--bg); }
+.kbd { white-space: nowrap; font-family: var(--mono); font-size: 11px; line-height: 1; padding: 3px 5px; border-radius: 4px; border: 1px solid var(--line); color: var(--text-3); background: var(--bg); }
 .navgroup + .navgroup { margin-top: 18px; }
 .navgroup .label { padding: 0 8px 6px; display: block; }
 .navlink { position: relative; display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 8px; border-radius: var(--r-ctl); color: var(--text-2); font-size: 13.5px; font-weight: 500; transition: background var(--ease), color var(--ease); }
@@ -337,7 +337,8 @@ button.lrow { width: 100%; text-align: left; }
   h1 { font-size: 22px; }
   .page-head { flex-direction: column; align-items: stretch; }
   .page-head .actions { justify-content: flex-start; }
-  .countdown { min-width: 0; }
+  .countdown { min-width: 0; flex: 1; }
+  .page-head .actions > .select { width: 100% !important; }
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kpi:nth-child(3) { border-left: 0; }
   .kpi:nth-child(n + 3) { border-top: 1px solid var(--line-soft); }

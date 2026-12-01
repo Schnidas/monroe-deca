@@ -178,8 +178,8 @@ function ProfileSetup() {
       </div>
       <div className="grid-12" style={{ gap: 16, alignItems: 'end' }}>
         <label className="field span-4"><span className="label">Name</span><input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="First and last name" /></label>
-        <div className="field span-6"><span className="label">Events</span><EventPicker value={events} onChange={setEvents} /></div>
-        <div className="span-2"><button className="btn btn-primary" style={{ width: '100%', height: 34 }} onClick={save}>Save profile</button></div>
+        <div className="field span-5"><span className="label">Events</span><EventPicker value={events} onChange={setEvents} /></div>
+        <div className="span-3"><button className="btn btn-primary" style={{ width: '100%', height: 34 }} onClick={save}>Save profile</button></div>
       </div>
       {events.length > 0 && <div className="row" style={{ marginTop: 12 }}>{events.map((c) => <CodeChip key={c} code={c} onRemove={() => setEvents(events.filter((x) => x !== c))} />)}</div>}
     </section>
