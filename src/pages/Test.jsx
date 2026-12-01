@@ -1,13 +1,23 @@
 import { useEffect, useMemo, useState } from 'react';
+import { X, Timer, ArrowLeft, ArrowRight, Play, RotateCcw, Layers, CircleCheck, CircleX } from 'lucide-react';
 import { EXAMS, BLUEPRINT } from '../data/events.js';
 import { buildTest, piDrill, poolFor, qById } from '../lib/bank.js';
 import { useStore, setState, logActivity, today, shuffle } from '../lib/store.js';
+import { I, PageHeader, Card, Seg, Meter } from '../components/ui.jsx';
 
 export default function Test({ params }) {
   const [run, setRun] = useState(null);
   if (run) return <Quiz key={run.key} run={run} onExit={() => setRun(null)} />;
   return <Setup params={params} onStart={setRun} />;
 }
+
+const MODES = [['practice', 'Practice'], ['exam', 'Timed exam'], ['pi', 'PI drill'], ['missed', 'Missed']];
+const MODE_HELP = {
+  practice: 'Answer and explanation after every question.',
+  exam: 'Competition conditions: timer running, no feedback until you submit.',
+  pi: 'Name the instructional area for real DECA performance indicators. Builds the instinct you need in role-plays.',
+  missed: 'Re-test questions you got wrong. They leave this list once you answer them correctly.',
+};
 
 function Setup({ params, onStart }) {
   const s = useStore();
@@ -18,6 +28,7 @@ function Setup({ params, onStart }) {
   const pool = poolFor(exam);
   const areas = [...new Set(pool.map((q) => q.area))].sort();
   const missedIds = Object.keys(s.missed).filter((id) => qById[id]);
+  const modes = MODES.filter(([k]) => !(k === 'pi' && exam === 'pfl')).map(([k, l]) => [k, k === 'missed' ? `${l} (${missedIds.length})` : l]);
 
   const start = () => {
     let qs;
@@ -29,50 +40,33 @@ function Setup({ params, onStart }) {
   };
 
   return (
-    <div>
-      <h1>Practice tests</h1>
-      <p className="muted">Original questions mapped to DECA’s instructional areas and weighted by the 2026-27 exam blueprint. Use 1-4 to answer and Enter for next.</p>
-      <div className="grid g2" style={{ marginTop: '1rem' }}>
-        <div className="card stack">
-          <div>
-            <label>Exam</label>
-            <select value={exam} onChange={(e) => { setExam(e.target.value); setArea(''); if (e.target.value === 'pfl' && mode === 'pi') setMode('practice'); }}>
-              {Object.entries(EXAMS).map(([k, v]) => <option key={k} value={k}>{v.name}</option>)}
-            </select>
-            <p className="tiny muted">{exam === 'core' ? 'Used by all Principles events.' : exam === 'pfl' ? 'Personal Financial Literacy event.' : 'Cluster exams include Business Administration Core questions too.'} {pool.length} questions in this bank.</p>
-          </div>
-          <div>
-            <label>Mode</label>
-            <div className="tabs">
-              {[['practice', 'Practice (instant feedback)'], ['exam', 'Timed exam'], ['pi', 'PI drill'], ['missed', `Missed questions (${missedIds.length})`]].filter(([k]) => !(k === 'pi' && exam === 'pfl')).map(([k, l]) => (
-                <button key={k} className={mode === k ? 'on' : ''} onClick={() => setMode(k)}>{l}</button>
-              ))}
-            </div>
-            <p className="tiny muted">
-              {mode === 'practice' && 'See the answer and explanation after every question.'}
-              {mode === 'exam' && 'Like competition day: no feedback until the end, timer running.'}
-              {mode === 'pi' && 'Name the instructional area for real DECA performance indicators. Builds the instinct you need in role-plays.'}
-              {mode === 'missed' && 'Re-test questions you got wrong. They leave this list once you answer them right.'}
-            </p>
-          </div>
-          <div className="row">
-            <div style={{ flex: 1 }}>
-              <label>Questions</label>
-              <select value={n} onChange={(e) => setN(+e.target.value)}>{[10, 25, 50, 100].map((x) => <option key={x} value={x}>{x}</option>)}</select>
-            </div>
-            {(mode === 'practice' || mode === 'exam') && (
-              <div style={{ flex: 2 }}>
-                <label>Focus area (optional)</label>
-                <select value={area} onChange={(e) => setArea(e.target.value)}>
-                  <option value="">All areas (blueprint weighted)</option>
-                  {areas.map((a) => <option key={a} value={a}>{a}</option>)}
+    <div className="stack-6">
+      <PageHeader eyebrow="Practice" title="Practice tests" sub="Original questions mapped to DECA instructional areas and weighted by the 2026–27 exam blueprint. Keys 1–4 answer, Enter moves on." />
+      <div className="grid-12">
+        <div className="span-7">
+          <Card title="New test" className="fill" foot={<div className="row between"><span className="xs t3 mono">{pool.length} questions in this bank</span><button className="btn btn-primary" onClick={start} disabled={mode === 'missed' && !missedIds.length}><I as={Play} size={14} />Start test</button></div>}>
+            <div className="stack-4">
+              <label className="field"><span className="label">Exam</span>
+                <select className="select" value={exam} onChange={(e) => { setExam(e.target.value); setArea(''); if (e.target.value === 'pfl' && mode === 'pi') setMode('practice'); }}>
+                  {Object.entries(EXAMS).map(([k, v]) => <option key={k} value={k}>{v.name}</option>)}
                 </select>
+              </label>
+              <div className="field"><span className="label">Mode</span><Seg options={modes} value={mode} onChange={setMode} /><p className="xs t3" style={{ marginTop: 8 }}>{MODE_HELP[mode]}</p></div>
+              <div className="grid-12" style={{ gap: 16 }}>
+                <label className="field span-4"><span className="label">Questions</span><select className="select" value={n} onChange={(e) => setN(+e.target.value)}>{[10, 25, 50, 100].map((x) => <option key={x} value={x}>{x}</option>)}</select></label>
+                {(mode === 'practice' || mode === 'exam') && (
+                  <label className="field span-8"><span className="label">Focus area</span>
+                    <select className="select" value={area} onChange={(e) => setArea(e.target.value)}>
+                      <option value="">All areas, blueprint weighted</option>
+                      {areas.map((a) => <option key={a} value={a}>{a}</option>)}
+                    </select>
+                  </label>
+                )}
               </div>
-            )}
-          </div>
-          <button className="btn primary" onClick={start} disabled={mode === 'missed' && !missedIds.length}>Start</button>
+            </div>
+          </Card>
         </div>
-        <History />
+        <div className="span-5"><History /></div>
       </div>
     </div>
   );
@@ -80,17 +74,23 @@ function Setup({ params, onStart }) {
 
 function History() {
   const s = useStore();
-  const recent = [...s.tests].reverse().slice(0, 8);
+  const recent = [...s.tests].reverse().slice(0, 7);
   return (
-    <div className="card">
-      <h2>Recent tests</h2>
-      {!recent.length && <p className="muted">No tests yet. Your scores will show up here.</p>}
-      <table><tbody>
-        {recent.map((t, i) => (
-          <tr key={i}><td>{t.date}</td><td>{EXAMS[t.exam]?.short}{t.mode === 'pi' ? ' PI drill' : t.mode === 'exam' ? ' (timed)' : ''}</td><td style={{ textAlign: 'right' }}><b>{Math.round((t.correct / t.total) * 100)}%</b> <span className="muted small">{t.correct}/{t.total}</span></td></tr>
-        ))}
-      </tbody></table>
-    </div>
+    <Card title="Recent tests" meta={s.tests.length ? `${s.tests.length} total` : null} body={false} className="fill">
+      {!recent.length ? <div className="card-body sm t3">Your scores will show up here after your first test.</div> : (
+        <div className="list">
+          {recent.map((t, i) => {
+            const p = Math.round((t.correct / t.total) * 100);
+            return (
+              <div key={i} className="lrow">
+                <div className="grow"><div className="sm" style={{ fontWeight: 500 }}>{EXAMS[t.exam]?.short}{t.mode === 'pi' ? ' PI drill' : t.mode === 'exam' ? ' timed' : ''}</div><div className="xs t3 mono">{t.date} · {t.correct}/{t.total}</div></div>
+                <span className="mono" style={{ fontWeight: 600, color: p >= 70 ? 'var(--good)' : p >= 50 ? 'var(--warn)' : 'var(--bad)' }}>{p}%</span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </Card>
   );
 }
 
@@ -116,7 +116,7 @@ function Quiz({ run, onExit }) {
 
   useEffect(() => {
     const k = (e) => {
-      if (done) return;
+      if (done || e.target.closest?.('input,textarea,select')) return;
       if (['1', '2', '3', '4'].includes(e.key)) pick(q.options[+e.key - 1]);
       if (e.key === 'Enter' && picked != null) next();
     };
@@ -126,37 +126,41 @@ function Quiz({ run, onExit }) {
 
   if (done) return <Results run={run} answers={answers} onExit={onExit} />;
   const mm = String(Math.floor(left / 60)).padStart(2, '0'), ss = String(left % 60).padStart(2, '0');
+  const answered = Object.keys(answers).length;
   return (
-    <div style={{ maxWidth: 760 }}>
-      <div className="row between">
-        <button className="btn sm ghost" onClick={onExit}>✕ Quit</button>
-        <span className="muted small">Question {i + 1} of {qs.length}</span>
-        {timed ? <span className="pill o count">⏱ {mm}:{ss}</span> : <span className="pill">{q.area}</span>}
+    <div className="stack-4" style={{ maxWidth: 760, margin: '0 auto' }}>
+      <div className="row between nowrap">
+        <button className="btn btn-sm btn-ghost" onClick={onExit}><I as={X} size={14} />Quit</button>
+        <span className="mono xs t2">{String(i + 1).padStart(2, '0')} / {String(qs.length).padStart(2, '0')}</span>
+        {timed ? <span className={`chip ${left < 120 ? 'accent' : ''}`}><I as={Timer} size={12} />{mm}:{ss}</span> : <span className="chip">{q.area}</span>}
       </div>
-      <div className="bar" style={{ margin: '.8rem 0 1.2rem' }}><i style={{ width: `${((i + (picked != null ? 1 : 0)) / qs.length) * 100}%` }} /></div>
-      <div className="card">
-        <h2 style={{ whiteSpace: 'pre-wrap', fontWeight: 600 }}>{q.q}</h2>
-        <div style={{ marginTop: '1rem' }}>
+      <Meter value={((instant ? i + (picked != null ? 1 : 0) : answered) / qs.length) * 100} accent />
+      <section className="card card-pad">
+        {timed && <div className="label" style={{ marginBottom: 10 }}>{q.area}</div>}
+        <p className="qtext">{q.q}</p>
+        <div style={{ marginTop: 20 }}>
           {q.options.map((o, k) => {
             let cls = 'option';
             if (revealed && o === q.correct) cls += ' right';
             else if (revealed && o === picked) cls += ' wrong';
-            else if (!instant && o === picked) cls += ' right';
-            return <button key={o} className={cls} onClick={() => pick(o)} disabled={revealed}><span className="k">{'ABCD'[k]}</span>{o}</button>;
+            else if (!instant && o === picked) cls += ' sel';
+            return <button key={o} className={cls} onClick={() => pick(o)} disabled={revealed}><span className="key">{k + 1}</span><span>{o}</span></button>;
           })}
         </div>
         {revealed && (
-          <div className="card" style={{ background: 'var(--panel2)', marginTop: '.6rem' }}>
-            <b style={{ color: picked === q.correct ? 'var(--good)' : 'var(--bad)' }}>{picked === q.correct ? 'Correct.' : `Not quite. Answer: ${q.correct}`}</b>
-            <p className="small">{q.why}</p>
+          <div className={`verdict ${picked === q.correct ? '' : 'no'}`} style={{ marginTop: 16 }}>
+            <I as={picked === q.correct ? CircleCheck : CircleX} size={16} style={{ color: picked === q.correct ? 'var(--good)' : 'var(--bad)', marginTop: 1 }} />
+            <div><b style={{ fontWeight: 600 }}>{picked === q.correct ? 'Correct' : `Answer: ${q.correct}`}</b><p className="t2" style={{ marginTop: 4 }}>{q.why}</p></div>
           </div>
         )}
-        <div className="row between" style={{ marginTop: '1rem' }}>
-          <button className="btn ghost" disabled={i === 0 || instant} onClick={() => setI(i - 1)}>{instant ? '' : '← Back'}</button>
-          {!instant && <button className="btn ghost" onClick={() => setDone(true)}>Submit test</button>}
-          <button className="btn primary" disabled={picked == null} onClick={next}>{i + 1 < qs.length ? 'Next →' : 'Finish'}</button>
+        <div className="row between nowrap" style={{ marginTop: 20, paddingTop: 16, borderTop: '1px solid var(--line-soft)' }}>
+          {instant ? <span /> : <button className="btn btn-ghost" disabled={i === 0} onClick={() => setI(i - 1)}><I as={ArrowLeft} size={15} />Back</button>}
+          <div className="row nowrap">
+            {!instant && <button className="btn" onClick={() => setDone(true)}>Submit ({answered}/{qs.length})</button>}
+            <button className="btn btn-primary" disabled={picked == null} onClick={next}>{i + 1 < qs.length ? 'Next' : 'Finish'}<I as={ArrowRight} size={15} /></button>
+          </div>
         </div>
-      </div>
+      </section>
     </div>
   );
 }
@@ -193,36 +197,43 @@ function Results({ run, answers, onExit }) {
   const pct = Math.round((res.correct / qs.length) * 100);
   const wrong = qs.map((q, i) => [q, answers[i]]).filter(([q, a]) => a !== q.correct);
   const weak = Object.entries(res.areas).sort((a, b) => a[1][0] / a[1][1] - b[1][0] / b[1][1]);
+  const verdict = pct >= 80 ? 'Strong result. Push into your weakest areas next.' : pct >= 65 ? 'Solid base. Target the weakest areas below.' : 'Review the explanations below, then retake your missed questions.';
   return (
-    <div>
-      <div className="hero">
-        <div className="muted">{EXAMS[exam].name}{mode === 'pi' ? ' · PI drill' : ''}</div>
-        <h1 style={{ fontSize: '3rem' }}>{pct}%</h1>
-        <p>{res.correct} of {qs.length} correct. {pct >= 80 ? 'Strong work. Push into the weak areas below.' : pct >= 65 ? 'Solid base. Target your weakest areas next.' : 'Keep going. Review the explanations and retake missed questions.'}</p>
-        <div className="row"><button className="btn primary" onClick={onExit}>New test</button><a className="btn" href="#/flashcards">Study flashcards</a></div>
+    <div className="stack-6">
+      <PageHeader eyebrow={`${EXAMS[exam].name}${mode === 'pi' ? ' · PI drill' : mode === 'exam' ? ' · timed' : ''}`} title="Test results" sub={verdict}
+        actions={<><button className="btn btn-primary" onClick={onExit}><I as={RotateCcw} size={14} />New test</button><a className="btn" href="#/flashcards"><I as={Layers} size={14} />Flashcards</a></>} />
+      <div className="kpis" style={{ gridTemplateColumns: 'repeat(3, minmax(0,1fr))' }}>
+        <div className="kpi"><div className="top"><span>Score</span></div><div className="val"><b>{pct}%</b></div></div>
+        <div className="kpi"><div className="top"><span>Correct</span></div><div className="val"><b>{res.correct}</b><span>of {qs.length}</span></div></div>
+        <div className="kpi hide-m"><div className="top"><span>To review</span></div><div className="val"><b>{wrong.length}</b><span>questions</span></div></div>
       </div>
-      <div className="grid g2">
-        <div className="card">
-          <h2>By instructional area</h2>
-          {weak.map(([a, [c, t]]) => (
-            <div key={a} style={{ margin: '.5rem 0' }}>
-              <div className="row between small"><span>{a}</span><span className="muted">{c}/{t}</span></div>
-              <div className="bar"><i style={{ width: `${(c / t) * 100}%`, background: c / t >= 0.7 ? 'var(--good)' : c / t >= 0.5 ? 'var(--warn)' : 'var(--bad)' }} /></div>
+      <div className="grid-12">
+        <div className="span-5">
+          <Card title="By instructional area" className="fill" foot={<span className="xs t3">Biggest blueprint areas: {Object.entries(BLUEPRINT[exam] || {}).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([a]) => a).join(', ')}</span>}>
+            <div className="stack-3">
+              {weak.map(([a, [c, t]]) => (
+                <div key={a}>
+                  <div className="row between sm" style={{ marginBottom: 6 }}><span>{a}</span><span className="mono t3">{c}/{t}</span></div>
+                  <Meter value={(c / t) * 100} accent={c / t < 0.5} />
+                </div>
+              ))}
             </div>
-          ))}
-          <p className="tiny muted" style={{ marginTop: '.6rem' }}>Blueprint focus: {Object.entries(BLUEPRINT[exam] || {}).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([a]) => a).join(', ')}</p>
+          </Card>
         </div>
-        <div className="card">
-          <h2>Review missed ({wrong.length})</h2>
-          {!wrong.length && <p className="muted">Perfect score. Nothing to review.</p>}
-          {wrong.map(([q, a], k) => (
-            <div key={k} style={{ padding: '.6rem 0', borderBottom: '1px solid var(--line)' }}>
-              <p className="small" style={{ whiteSpace: 'pre-wrap' }}><b>{q.q}</b></p>
-              <p className="small" style={{ color: 'var(--bad)' }}>Your answer: {a ?? 'No answer'}</p>
-              <p className="small" style={{ color: 'var(--good)' }}>Correct: {q.correct}</p>
-              <p className="small muted">{q.why}</p>
+        <div className="span-7">
+          <Card title="Review missed" meta={`${wrong.length}`} body={false} className="fill">
+            {!wrong.length && <div className="card-body sm t3">Perfect score. Nothing to review.</div>}
+            <div className="list">
+              {wrong.map(([q, a], k) => (
+                <div key={k} className="card-body stack-2">
+                  <p className="sm" style={{ fontWeight: 500, whiteSpace: 'pre-wrap' }}>{q.q}</p>
+                  <p className="xs"><span className="t3">Your answer </span><span style={{ color: 'var(--bad)' }}>{a ?? 'No answer'}</span></p>
+                  <p className="xs"><span className="t3">Correct </span><span style={{ color: 'var(--good)' }}>{q.correct}</span></p>
+                  <p className="xs t2">{q.why}</p>
+                </div>
+              ))}
             </div>
-          ))}
+          </Card>
         </div>
       </div>
     </div>

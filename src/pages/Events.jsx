@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { Plus, Check, ClipboardCheck, Shuffle, FileText, Search, ArrowRight, Play } from 'lucide-react';
 import { EVENTS, CLUSTERS, EXAMS, CATEGORIES, OFFICIAL, byCode, BLUEPRINT } from '../data/events.js';
 import { ROLEPLAYS, SELLING } from '../data/roleplays.js';
 import { useStore, setState } from '../lib/store.js';
+import { I, PageHeader, Card, Ext, Cluster, Meter } from '../components/ui.jsx';
 
 export const PLAYBOOK = {
   Principles: {
@@ -61,33 +63,30 @@ export default function Events() {
   const [q, setQ] = useState('');
   const [cat, setCat] = useState('All');
   const [cl, setCl] = useState('All');
-  const list = EVENTS.filter((e) => (cat === 'All' || e.cat === cat) && (cl === 'All' || e.cluster === cl) && (q === '' || (e.name + e.code + e.blurb).toLowerCase().includes(q.toLowerCase())));
+  const list = EVENTS.filter((e) => (cat === 'All' || e.cat === cat) && (cl === 'All' || e.cluster === cl) && (q === '' || (e.name + ' ' + e.code + ' ' + e.blurb).toLowerCase().includes(q.toLowerCase())));
   return (
-    <div>
-      <h1>Every DECA event</h1>
-      <p className="muted">All {EVENTS.length} official 2026-27 high school events. Tap any event for its guide, format, scoring and practice tools.</p>
-      <div className="row" style={{ margin: '1rem 0' }}>
-        <input style={{ maxWidth: 320 }} placeholder="Search events or codes…" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select style={{ maxWidth: 260 }} value={cl} onChange={(e) => setCl(e.target.value)}>
-          <option value="All">All career clusters</option>
-          {Object.entries(CLUSTERS).map(([k, v]) => <option key={k} value={k}>{v.name}</option>)}
-        </select>
+    <div className="stack-6">
+      <PageHeader eyebrow="Chapter" title="Events" sub={`All ${EVENTS.length} official 2026–27 high school events, with format, scoring and practice tools for each.`} />
+      <div className="row" style={{ gap: 12 }}>
+        <div className="grow" style={{ position: 'relative', minWidth: 220 }}>
+          <span style={{ position: 'absolute', left: 10, top: 9 }}><I as={Search} size={15} /></span>
+          <input className="input" style={{ paddingLeft: 32 }} placeholder="Search by name or code" value={q} onChange={(e) => setQ(e.target.value)} />
+        </div>
+        <select className="select" style={{ width: 240 }} value={cat} onChange={(e) => setCat(e.target.value)}><option value="All">All categories</option>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select>
+        <select className="select" style={{ width: 260 }} value={cl} onChange={(e) => setCl(e.target.value)}><option value="All">All career clusters</option>{Object.entries(CLUSTERS).map(([k, v]) => <option key={k} value={k}>{v.name}</option>)}</select>
+        <span className="xs t3 mono">{list.length} shown</span>
       </div>
-      <div className="tabs">{['All', ...CATEGORIES].map((c) => <button key={c} className={cat === c ? 'on' : ''} onClick={() => setCat(c)}>{c}</button>)}</div>
-      <div className="grid g3">
+      <div className="grid cols-3 gap-4">
         {list.map((e) => (
-          <a key={e.code} href={`#/events/${e.code}`} className="card" style={{ textDecoration: 'none', color: 'inherit' }}>
-            <div className="row between">
-              <span className="pill"><span className="dot" style={{ background: CLUSTERS[e.cluster].color }} />{e.code}</span>
-              {s.profile.events.includes(e.code) && <span className="pill o">My event</span>}
-            </div>
-            <h3 style={{ marginTop: '.6rem' }}>{e.name}</h3>
-            <p className="small muted">{e.blurb}</p>
-            <p className="tiny muted" style={{ marginTop: '.6rem' }}>{e.cat} · {e.people} {e.people === '1' ? 'participant' : 'participants'}</p>
+          <a key={e.code} href={`#/events/${e.code}`} className="ecard">
+            <div className="row between nowrap"><span className="chip">{e.code}</span>{s.profile.events.includes(e.code) && <span className="chip accent">My event</span>}</div>
+            <div className="name">{e.name}</div>
+            <div className="desc">{e.blurb}</div>
+            <div className="foot"><Cluster k={e.cluster} /><span className="mono">{e.people === '1' ? 'Solo' : e.people + ' ppl'}</span></div>
           </a>
         ))}
       </div>
-      {list.length === 0 && <p className="muted">No events match.</p>}
+      {list.length === 0 && <p className="t2">No events match those filters.</p>}
     </div>
   );
 }
@@ -95,103 +94,97 @@ export default function Events() {
 export function EventDetail({ code }) {
   const s = useStore();
   const e = byCode(code);
-  if (!e) return <p>Event not found. <a href="#/events">Back to events</a></p>;
+  if (!e) return <p className="t2">Event not found. <a className="link-inline" href="#/events">Back to events</a></p>;
   const pb = PLAYBOOK[e.cat] || PLAYBOOK.Principles;
   const mine = s.profile.events.includes(e.code);
   const rps = ROLEPLAYS.filter((r) => r.events.includes(e.code));
   const sell = SELLING.find((x) => x.code === e.code);
   const bp = e.exam ? BLUEPRINT[e.exam] : null;
   const toggle = () => setState((st) => ({ ...st, profile: { ...st.profile, events: mine ? st.profile.events.filter((x) => x !== e.code) : [...st.profile.events, e.code] } }));
+  const max = bp ? Math.max(...Object.values(bp)) : 1;
   return (
-    <div>
-      <a href="#/events" className="small">← All events</a>
-      <div className="hero" style={{ marginTop: '.6rem' }}>
-        <div className="row">
-          <span className="pill"><span className="dot" style={{ background: CLUSTERS[e.cluster].color }} />{CLUSTERS[e.cluster].name}</span>
-          <span className="pill">{e.cat}</span>
+    <div className="stack-6">
+      <PageHeader back={['#/events', 'All events']} eyebrow={`${e.code} · ${e.cat}`} title={e.name} sub={e.blurb}
+        actions={<>
+          <button className={`btn ${mine ? '' : 'btn-primary'}`} onClick={toggle}><I as={mine ? Check : Plus} size={15} />{mine ? 'In my events' : 'Add to my events'}</button>
+          {e.exam && <a className="btn" href={`#/test?exam=${e.exam}`}><I as={ClipboardCheck} size={15} />{EXAMS[e.exam].short} test</a>}
+          {e.isRoleplay && <a className="btn" href={`#/roleplays/drill?event=${e.code}`}><I as={Shuffle} size={15} />Random drill</a>}
+          {e.isWritten && <a className="btn" href={`#/written?event=${e.code}`}><I as={FileText} size={15} />Written coach</a>}
+        </>} />
+
+      <div className="grid-12">
+        <div className="span-5">
+          <Card title="Format" body={false} className="fill">
+            <table className="table"><tbody>
+              <tr><td className="k">Career cluster</td><td><Cluster k={e.cluster} /></td></tr>
+              <tr><td className="k">Participants</td><td className="mono">{e.people}</td></tr>
+              <tr><td className="k">Exam</td><td>{e.exam ? EXAMS[e.exam].name : 'None'}</td></tr>
+              <tr><td className="k">Judge</td><td>{e.judge}</td></tr>
+              {e.prep && <tr><td className="k">Prep time</td><td className="mono">{e.prep}</td></tr>}
+              {e.time && <tr><td className="k">Presentation</td><td className="mono">{e.time}</td></tr>}
+              {e.limit && <tr><td className="k">Entry limit</td><td className="mono">{e.limit}</td></tr>}
+            </tbody></table>
+          </Card>
         </div>
-        <h1 style={{ marginTop: '.6rem' }}>{e.name} <span className="muted">({e.code})</span></h1>
-        <p>{e.blurb}</p>
-        <div className="row" style={{ marginTop: '.8rem' }}>
-          <button className={`btn ${mine ? '' : 'primary'}`} onClick={toggle}>{mine ? '✓ In my events' : '+ Add to my events'}</button>
-          {e.exam && <a className="btn" href={`#/test?exam=${e.exam}`}>Take a {EXAMS[e.exam].short} test</a>}
-          {e.isRoleplay && <a className="btn" href={`#/roleplays/drill?event=${e.code}`}>Random role-play drill</a>}
-          {e.isWritten && <a className="btn" href={`#/written?event=${e.code}`}>Written coach</a>}
+        <div className="span-7">
+          <Card title="How it works" className="fill">
+            <p>{pb.how}</p>
+            <p className="sm t2" style={{ marginTop: 10 }}>{pb.score}</p>
+          </Card>
         </div>
       </div>
 
-      <div className="grid g2">
-        <div className="card">
-          <h2>Format</h2>
-          <table><tbody>
-            <tr><th>Participants</th><td>{e.people}</td></tr>
-            <tr><th>Exam</th><td>{e.exam ? EXAMS[e.exam].name : 'None'}</td></tr>
-            <tr><th>Judge</th><td>{e.judge}</td></tr>
-            {e.prep && <tr><th>Prep time</th><td>{e.prep}</td></tr>}
-            {e.time && <tr><th>Presentation</th><td>{e.time}</td></tr>}
-            {e.limit && <tr><th>Entry limit</th><td>{e.limit}</td></tr>}
-          </tbody></table>
-        </div>
-        <div className="card">
-          <h2>How it works</h2>
-          <p>{pb.how}</p>
-          <p className="muted small">{pb.score}</p>
-        </div>
-      </div>
-
-      <div className="card">
-        <h2>Playbook</h2>
-        <ul>{pb.tips.map((t, i) => <li key={i} style={{ marginBottom: '.35rem' }}>{t}</li>)}</ul>
-      </div>
+      <Card title="Playbook">
+        <ol className="pi-list">{pb.tips.map((t) => <li key={t}>{t}</li>)}</ol>
+      </Card>
 
       {sell && (
-        <div className="card">
-          <h2>2026-27 practice brief</h2>
-          <p><b>{sell.title}.</b> Buyer: {sell.buyer}.</p>
-          <p>{sell.brief}</p>
-          <p className="small muted">Practice objections:</p>
-          <ul>{sell.prompts.map((p) => <li key={p}>“{p}”</li>)}</ul>
-          <a className="btn primary" href={`#/roleplays/sell-${sell.code}`}>Practice with timer and score sheet</a>
-        </div>
+        <Card title="2026–27 practice brief" meta={sell.code} actions={<a className="btn btn-sm btn-primary" href={`#/roleplays/sell-${sell.code}`}><I as={Play} size={14} />Practice</a>}>
+          <div className="stack-3">
+            <p><b style={{ fontWeight: 600 }}>{sell.title}.</b> <span className="t2">Buyer: {sell.buyer}.</span></p>
+            <p className="t2">{sell.brief}</p>
+            <div><span className="label">Practice objections</span><ul className="sm t2" style={{ marginTop: 6 }}>{sell.prompts.map((p) => <li key={p}>{p}</li>)}</ul></div>
+          </div>
+        </Card>
       )}
 
       {rps.length > 0 && (
-        <div className="card">
-          <h2>Practice role-plays for {e.code}</h2>
-          {rps.map((r) => (
-            <div key={r.id} className="row between" style={{ padding: '.5rem 0', borderBottom: '1px solid var(--line)' }}>
-              <div><b>{r.area}</b><div className="small muted">You are the {r.role}. Judge: {r.judge}.</div></div>
-              <a className="btn sm primary" href={`#/roleplays/${r.id}?event=${e.code}`}>Start</a>
-            </div>
-          ))}
-          <a className="btn" style={{ marginTop: '.8rem' }} href={`#/roleplays/drill?event=${e.code}`}>⚡ Generate a new drill</a>
-        </div>
+        <Card title="Practice role-plays" meta={`${rps.length}`} body={false} actions={<a className="btn btn-sm" href={`#/roleplays/drill?event=${e.code}`}><I as={Shuffle} size={14} />New drill</a>}>
+          <div className="list">
+            {rps.map((r) => (
+              <a key={r.id} className="lrow" href={`#/roleplays/${r.id}?event=${e.code}`}>
+                <div className="grow"><div style={{ fontWeight: 500 }}>{r.area}</div><div className="xs t3">You are the {r.role}. Judge: {r.judge}.</div></div>
+                <I as={ArrowRight} className="go" size={15} />
+              </a>
+            ))}
+          </div>
+        </Card>
       )}
 
       {bp && (
-        <div className="card">
-          <h2>Exam blueprint (district level)</h2>
-          <p className="small muted">How many of the 100 exam questions come from each instructional area. Study the big ones first.</p>
-          {Object.entries(bp).sort((a, b) => b[1] - a[1]).map(([a, n]) => (
-            <div key={a} style={{ margin: '.45rem 0' }}>
-              <div className="row between small"><a href={`#/pis?list=${EXAMS[e.exam].pis || 'core'}&area=${encodeURIComponent(a)}`}>{a}</a><span className="muted">{n}</span></div>
-              <div className="bar"><i style={{ width: `${(n / 25) * 100}%` }} /></div>
-            </div>
-          ))}
-        </div>
+        <Card title="Exam blueprint" meta="district level" body={false}>
+          <p className="sm t2" style={{ padding: '14px 20px 4px' }}>How many of the 100 exam questions come from each instructional area. Study the largest areas first.</p>
+          <div className="list" style={{ paddingBottom: 6 }}>
+            {Object.entries(bp).sort((a, b) => b[1] - a[1]).map(([a, n]) => (
+              <a key={a} className="lrow" href={`#/pis?list=${EXAMS[e.exam].pis || 'core'}&area=${encodeURIComponent(a)}`} style={{ paddingTop: 9, paddingBottom: 9 }}>
+                <span className="sm" style={{ width: 230, flex: 'none' }}>{a}</span>
+                <div className="grow"><Meter value={(n / max) * 100} /></div>
+                <span className="mono sm t2" style={{ width: 28, textAlign: 'right' }}>{n}</span>
+              </a>
+            ))}
+          </div>
+        </Card>
       )}
 
-      <div className="card">
-        <h2>Official DECA resources</h2>
-        <p className="small muted">Guidelines, performance indicators, sample exams and sample events from DECA Inc.</p>
+      <Card title="Official DECA resources">
         <div className="row">
-          <a className="btn" href={e.url} target="_blank" rel="noreferrer">Event page on deca.org ↗</a>
-          {e.exam && OFFICIAL.piPdf[e.exam] && <a className="btn" href={OFFICIAL.piPdf[e.exam]} target="_blank" rel="noreferrer">PI list PDF ↗</a>}
-          {e.exam && OFFICIAL.sampleExam[e.exam] && <a className="btn" href={OFFICIAL.sampleExam[e.exam]} target="_blank" rel="noreferrer">Sample exam ↗</a>}
-          {e.exam && <a className="btn" href={OFFICIAL.blueprint} target="_blank" rel="noreferrer">Exam blueprint ↗</a>}
-          {e.limit && <a className="btn" href={OFFICIAL.penalty} target="_blank" rel="noreferrer">Penalty checklist ↗</a>}
+          <Ext href={e.url}>Event page</Ext>
+          {e.exam && OFFICIAL.piPdf[e.exam] && <Ext href={OFFICIAL.piPdf[e.exam]}>PI list</Ext>}
+          {e.exam && OFFICIAL.sampleExam[e.exam] && <Ext href={OFFICIAL.sampleExam[e.exam]}>Sample exam</Ext>}
+          {e.exam && <Ext href={OFFICIAL.blueprint}>Exam blueprint</Ext>}
+          {e.limit && <Ext href={OFFICIAL.penalty}>Penalty checklist</Ext>}
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

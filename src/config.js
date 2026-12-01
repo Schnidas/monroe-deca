@@ -5,9 +5,11 @@ export const CHAPTER = {
   city: 'Monroe, WA',
   mascot: 'Bearcats',
   tagline: 'Study smarter. Compete like a Bearcat.',
+  // First week of the school year. Countdown progress bars measure the season from here.
+  seasonStart: '2026-09-02',
   // Key competition dates. Confirm the Area date with your advisor.
   dates: [
-    { id: 'area', label: 'Area Competition', date: '2027-01-14', place: 'Check with your advisor', note: 'Date varies by area. Update this once your area conference is confirmed.' },
+    { id: 'area', label: 'Area Competition', date: '2027-01-09', place: 'Confirm location with advisor', note: 'Area competition, January 9, 2027.' },
     { id: 'scdc', label: 'Washington DECA SCDC', date: '2027-02-25', place: 'Bellevue, WA', note: 'State Career Development Conference, Feb 25-27, 2027.' },
     { id: 'icdc-written', label: 'ICDC prepared event submissions due', date: '2027-03-30', place: 'Online', note: 'For ICDC qualifiers in prepared events.' },
     { id: 'icdc', label: 'DECA ICDC', date: '2027-04-17', place: 'Anaheim, CA', note: 'International Career Development Conference, April 17-20, 2027.' },

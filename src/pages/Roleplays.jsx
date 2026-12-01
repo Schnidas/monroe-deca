@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Shuffle, ArrowRight, Play, Pause, RotateCcw, Printer, Eye, EyeOff, Check, Save } from 'lucide-react';
 import { ROLEPLAYS, SELLING, DRILL } from '../data/roleplays.js';
-import { EVENTS, byCode, CLUSTERS, BLUEPRINT } from '../data/events.js';
+import { EVENTS, byCode, BLUEPRINT } from '../data/events.js';
 import { PI_LIST } from '../lib/bank.js';
 import { useStore, setState, logActivity, today, shuffle } from '../lib/store.js';
+import { I, PageHeader, Card, Cluster } from '../components/ui.jsx';
 
 const RP_EVENTS = EVENTS.filter((e) => e.isRoleplay);
 const SOLUTION = [['Unique', 'Original thinking, fresh perspective, insightful approach'], ['Practical', 'Actionable, realistic solution in a real-world context'], ['Effective', 'Solution achieves relevant outcomes']];
@@ -14,41 +16,45 @@ export default function Roleplays({ params }) {
   const [ev, setEv] = useState(params.event || (s.profile.events.find((c) => byCode(c)?.isRoleplay) ?? 'All'));
   const list = ROLEPLAYS.filter((r) => ev === 'All' || r.events.includes(ev));
   const done = new Set(s.roleplays.map((r) => r.id));
+  const q = ev !== 'All' ? `?event=${ev}` : '';
   return (
-    <div>
-      <h1>Role-plays & case studies</h1>
-      <p className="muted">Original practice scenarios built on real 2026-27 performance indicators, with real prep and presentation timers. Practice with a partner as the judge and score yourself on the official rubric structure. No AI, no cost.</p>
-      <div className="row" style={{ margin: '1rem 0' }}>
-        <select style={{ maxWidth: 380 }} value={ev} onChange={(e) => setEv(e.target.value)}>
+    <div className="stack-6">
+      <PageHeader eyebrow="Practice" title="Role-plays and case studies"
+        sub="Original scenarios built on real 2026–27 performance indicators, with prep and presentation timers and a score sheet that follows the official rubric. Practice with a partner as the judge."
+        actions={<a className="btn btn-primary" href={`#/roleplays/drill${q}`}><I as={Shuffle} size={14} />Random drill</a>} />
+      <div className="row" style={{ gap: 12 }}>
+        <select className="select" style={{ maxWidth: 420 }} value={ev} onChange={(e) => setEv(e.target.value)}>
           <option value="All">All role-play events</option>
           {RP_EVENTS.map((e) => <option key={e.code} value={e.code}>{e.code} · {e.name}</option>)}
         </select>
-        <a className="btn primary" href={`#/roleplays/drill${ev !== 'All' ? `?event=${ev}` : ''}`}>⚡ Generate random drill</a>
+        <span className="xs t3 mono">{list.length} scenarios</span>
       </div>
-      <div className="grid g2">
-        {list.map((r) => (
-          <div key={r.id} className="card">
-            <div className="row between">
-              <div className="row">{r.events.map((c) => <span key={c} className="pill"><span className="dot" style={{ background: CLUSTERS[byCode(c).cluster].color }} />{c}</span>)}</div>
-              {done.has(r.id) && <span className="pill o">Practiced</span>}
-            </div>
-            <h3 style={{ marginTop: '.6rem' }}>{r.area}</h3>
-            <p className="small muted">{r.situation.slice(0, 150)}…</p>
-            <a className="btn sm primary" style={{ marginTop: '.5rem' }} href={`#/roleplays/${r.id}${ev !== 'All' ? `?event=${ev}` : ''}`}>Start</a>
-          </div>
-        ))}
+      <div className="grid cols-3 gap-4">
+        {list.map((r) => {
+          const e = byCode(r.events[0]);
+          return (
+            <a key={r.id} className="ecard" href={`#/roleplays/${r.id}${q}`}>
+              <div className="row between nowrap"><div className="row nowrap" style={{ gap: 6 }}>{r.events.map((c) => <span key={c} className="chip">{c}</span>)}</div>{done.has(r.id) && <span className="chip good"><I as={Check} size={11} />Done</span>}</div>
+              <div className="name">{r.area}</div>
+              <div className="desc">{r.situation.split('. ')[0]}.</div>
+              <div className="foot"><Cluster k={e.cluster} /><I as={ArrowRight} size={14} /></div>
+            </a>
+          );
+        })}
       </div>
-      <h2 style={{ marginTop: '2rem' }}>Professional Selling & Consulting</h2>
-      <div className="grid g3">
-        {SELLING.map((x) => (
-          <div key={x.code} className="card">
-            <span className="pill">{x.code}</span>
-            <h3 style={{ marginTop: '.5rem' }}>{x.title}</h3>
-            <p className="small muted">{x.buyer}</p>
-            <a className="btn sm primary" href={`#/roleplays/sell-${x.code}`}>Practice</a>
-          </div>
-        ))}
-      </div>
+      <section className="stack-3">
+        <span className="label">Professional selling and consulting</span>
+        <div className="grid cols-3 gap-4">
+          {SELLING.map((x) => (
+            <a key={x.code} className="ecard" href={`#/roleplays/sell-${x.code}`}>
+              <div className="row between nowrap"><span className="chip">{x.code}</span>{done.has(`sell-${x.code}`) && <span className="chip good"><I as={Check} size={11} />Done</span>}</div>
+              <div className="name">{x.title}</div>
+              <div className="desc">Buyer: {x.buyer}.</div>
+              <div className="foot"><span className="xs">15-minute presentation</span><I as={ArrowRight} size={14} /></div>
+            </a>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }
@@ -78,7 +84,7 @@ function makeDrill(code) {
 export function RoleplayRun({ id, params }) {
   const sell = id.startsWith('sell-') ? SELLING.find((x) => `sell-${x.code}` === id) : null;
   const [rp, setRp] = useState(() => (id === 'drill' ? makeDrill(params.event) : ROLEPLAYS.find((r) => r.id === id)));
-  if (!rp && !sell) return <p>Role-play not found. <a href="#/roleplays">Back</a></p>;
+  if (!rp && !sell) return <p className="t2">Role-play not found. <a className="link-inline" href="#/roleplays">Back to role-plays</a></p>;
   if (sell) return <Runner key={id} sell={sell} event={byCode(sell.code)} />;
   const event = byCode(params.event && rp.events.includes(params.event) ? params.event : rp.events[0]);
   return <Runner key={rp.pis.join()} rp={rp} event={event} onNew={rp.drill ? () => setRp(makeDrill(params.event)) : null} />;
@@ -94,27 +100,27 @@ function Timer({ seconds, label, onDone }) {
   }, [on]); // eslint-disable-line react-hooks/exhaustive-deps
   const m = Math.floor(left / 60), s = String(left % 60).padStart(2, '0');
   return (
-    <div className="card" style={{ textAlign: 'center' }}>
-      <div className="muted small">{label}</div>
-      <div className="timer" style={{ color: left <= 60 ? 'var(--bad)' : left <= 120 ? 'var(--warn)' : 'var(--text)' }}>{m}:{s}</div>
-      <div className="row" style={{ justifyContent: 'center' }}>
-        <button className="btn primary sm" onClick={() => setOn(!on)}>{on ? 'Pause' : left === seconds ? 'Start' : 'Resume'}</button>
-        <button className="btn sm" onClick={() => { setOn(false); setLeft(seconds); }}>Reset</button>
+    <div className="card card-pad stack-3">
+      <div className="row between"><span className="label">{label}</span><span className="xs t3 mono">{Math.round(seconds / 60)} min</span></div>
+      <div className={`timer ${left <= 60 ? 'low' : left <= 120 ? 'warn' : ''}`}>{m}:{s}</div>
+      <div className="track"><i style={{ width: `${((seconds - left) / seconds) * 100}%` }} /></div>
+      <div className="row">
+        <button className="btn btn-primary btn-sm" onClick={() => setOn(!on)}><I as={on ? Pause : Play} size={14} />{on ? 'Pause' : left === seconds ? 'Start' : 'Resume'}</button>
+        <button className="btn btn-sm btn-ghost" onClick={() => { setOn(false); setLeft(seconds); }}><I as={RotateCcw} size={14} />Reset</button>
       </div>
     </div>
   );
 }
 
-function Scale({ max, bands, value, onChange }) {
+function Scale({ max, value, onChange }) {
   return (
-    <div className="scale">
-      {Array.from({ length: max + 1 }, (_, n) => (
-        <button key={n} className={value === n ? 'on' : ''} title={bands.find(([, lo, hi]) => n >= lo && n <= hi)?.[0]} onClick={() => onChange(n)}>{n}</button>
-      ))}
+    <div className={`scale ${max === 8 ? 's9' : max === 6 ? 's7' : ''}`}>
+      {Array.from({ length: max + 1 }, (_, n) => <button key={n} className={value === n ? 'on' : ''} onClick={() => onChange(n)} aria-label={`${n} points`}>{n}</button>)}
     </div>
   );
 }
-const bandsFor = (max) => (max === 10 ? [['Novice', 0, 3], ['Developing', 4, 6], ['Proficient', 7, 9], ['Exemplary', 10, 10]] : max === 8 ? [['Novice', 0, 2], ['Developing', 3, 5], ['Proficient', 6, 7], ['Exemplary', 8, 8]] : [['Novice', 0, 1], ['Developing', 2, 3], ['Proficient', 4, 5], ['Exemplary', 6, 6]]);
+
+const STEPS = [['read', 'Read'], ['prep', 'Prep'], ['present', 'Present'], ['score', 'Score']];
 
 function Runner({ rp, sell, event, onNew }) {
   const team = event.cat === 'Team Decision Making';
@@ -126,7 +132,7 @@ function Runner({ rp, sell, event, onNew }) {
   const [sc, setSc] = useState({});
   const [saved, setSaved] = useState(false);
   const rows = useMemo(() => (sell
-    ? SELL_SHEET.map(([l, m], i) => ({ k: `s${i}`, l, m, group: 'Selling (practice sheet)' }))
+    ? SELL_SHEET.map(([l, m], i) => ({ k: `s${i}`, l, m, group: 'Selling practice sheet' }))
     : [
       ...rp.pis.map((p, i) => ({ k: `p${i}`, l: p, m: 10, group: 'Performance indicators' })),
       ...SOLUTION.map(([l, d], i) => ({ k: `u${i}`, l: `${l}: ${d}`, m: 8, group: 'Solution' })),
@@ -135,6 +141,7 @@ function Runner({ rp, sell, event, onNew }) {
     ]), [rp, sell]);
   const total = rows.reduce((a, r) => a + (sc[r.k] || 0), 0);
   const groups = [...new Set(rows.map((r) => r.group))];
+  const steps = STEPS.filter(([k]) => !(k === 'prep' && !prep));
 
   const save = () => {
     setState((s) => ({ ...s, roleplays: [...s.roleplays, { date: today(), id: sell ? `sell-${sell.code}` : rp.id, event: event.code, area: sell ? sell.title : rp.area, score: total, notes }] }));
@@ -143,110 +150,98 @@ function Runner({ rp, sell, event, onNew }) {
   };
 
   return (
-    <div>
-      <div className="row between noprint">
-        <a href="#/roleplays" className="small">← All role-plays</a>
-        <div className="row">
-          {onNew && <button className="btn sm" onClick={onNew}>⚡ New drill</button>}
-          <button className={`btn sm ${judgeView ? 'primary' : ''}`} onClick={() => setJudgeView(!judgeView)}>{judgeView ? 'Judge view on' : 'Partner is judging? Judge view'}</button>
-          <button className="btn sm" onClick={() => window.print()}>Print</button>
-        </div>
-      </div>
-      <div className="hero" style={{ marginTop: '.6rem' }}>
-        <div className="row"><span className="pill o">{event.code}</span><span className="pill">{event.name}</span>{!sell && <span className="pill">Instructional area: {rp.area}</span>}</div>
-        <h1 style={{ marginTop: '.6rem' }}>{sell ? sell.title : rp.drill ? 'Random drill' : `${event.name} practice`}</h1>
-        <div className="tabs" style={{ marginTop: '.8rem' }}>
-          {[['read', '1. Read'], ['prep', '2. Prep'], ['present', '3. Present'], ['score', '4. Score']].map(([k, l]) => <button key={k} className={phase === k ? 'on' : ''} onClick={() => setPhase(k)}>{l}</button>)}
-        </div>
+    <div className="stack-6">
+      <PageHeader back={['#/roleplays', 'All role-plays']} eyebrow={`${event.code} · ${sell ? 'Professional selling' : rp.area}`}
+        title={sell ? sell.title : rp.drill ? 'Random drill' : event.name}
+        actions={<>
+          {onNew && <button className="btn" onClick={onNew}><I as={Shuffle} size={14} />New drill</button>}
+          <button className={`btn ${judgeView ? 'btn-primary' : ''}`} onClick={() => setJudgeView(!judgeView)}><I as={judgeView ? EyeOff : Eye} size={14} />{judgeView ? 'Exit judge view' : 'Judge view'}</button>
+          <button className="btn btn-ghost" onClick={() => window.print()}><I as={Printer} size={14} />Print</button>
+        </>} />
+
+      <div className="steps noprint">
+        {steps.map(([k, l], i) => <button key={k} className={phase === k ? 'on' : ''} onClick={() => setPhase(k)}><span className="n">{String(i + 1).padStart(2, '0')}</span>{l}</button>)}
       </div>
 
-      <div className="grid g2">
-        <div className="stack">
+      <div className="grid-12" style={{ alignItems: 'start' }}>
+        <div className="span-7 stack-4">
           {sell ? (
-            <div className="card">
-              <h2>Your brief</h2>
-              <p><b>Buyer:</b> {sell.buyer}</p>
-              <p className="situation">{sell.brief}</p>
-            </div>
+            <Card title="Your brief">
+              <div className="stack-3"><p><span className="t3">Buyer </span>{sell.buyer}</p><p className="prose">{sell.brief}</p></div>
+            </Card>
           ) : (
             <>
-              <div className="card">
-                <h2>{judgeView ? 'Judge characterization' : 'Event situation'}</h2>
-                <p className="situation">{judgeView ? rp.situation.replace(/^You are/, 'The participant is').replace(/\(judge\)/g, '(you)') : rp.situation}</p>
-                {!judgeView && <p className="small muted">You are the {rp.role}. The judge plays the {rp.judge}. The judge will greet you and ask to hear your ideas, then ask questions before thanking you.</p>}
-              </div>
-              <div className="card">
-                <h3>Performance indicators</h3>
-                <ol>{rp.pis.map((p) => <li key={p} style={{ marginBottom: '.3rem' }}>{p}</li>)}</ol>
-                <h3>Solution</h3>
-                <ul className="small">{SOLUTION.map(([l, d]) => <li key={l}><b>{l}</b>: {d}</li>)}</ul>
-                <h3>Career competencies</h3>
-                <ul className="small">{COMPETENCIES.map(([l, d]) => <li key={l}><b>{l}</b>: {d}</li>)}</ul>
-              </div>
+              <Card title={judgeView ? 'Judge characterization' : 'Event situation'}>
+                <p className="prose">{judgeView ? rp.situation.replace(/^You are/, 'The participant is').replace(/\(judge\)/g, '(you)') : rp.situation}</p>
+                {!judgeView && <p className="sm t2" style={{ marginTop: 12 }}>You are the {rp.role}. The judge plays the {rp.judge}, greets you, hears your ideas, then asks questions before thanking you.</p>}
+              </Card>
+              <Card title="Performance indicators" meta="10 pts each">
+                <ol className="pi-list">{rp.pis.map((p) => <li key={p}>{p}</li>)}</ol>
+              </Card>
+              <Card title="Also scored" body={false}>
+                <table className="table"><tbody>
+                  {SOLUTION.map(([l, d]) => <tr key={l}><td className="k">Solution · {l}</td><td>{d}</td></tr>)}
+                  {COMPETENCIES.map(([l, d]) => <tr key={l}><td className="k">{l}</td><td>{d}</td></tr>)}
+                </tbody></table>
+              </Card>
             </>
           )}
           {(judgeView || phase === 'score') && (
-            <div className="card" style={{ borderColor: 'rgba(249,115,22,.4)' }}>
-              <h3>{sell ? 'Objections for the judge to raise' : 'Judge questions'}</h3>
-              <ol>{(sell ? sell.prompts : rp.questions).map((q) => <li key={q}>{q}</li>)}</ol>
-              {!judgeView && <p className="tiny muted">Hidden until scoring so you can practice answering cold.</p>}
-            </div>
+            <Card title={sell ? 'Objections for the judge' : 'Judge questions'}>
+              <ol className="pi-list">{(sell ? sell.prompts : rp.questions).map((q) => <li key={q}>{q}</li>)}</ol>
+              {!judgeView && <p className="xs t3" style={{ marginTop: 10 }}>Hidden until scoring so you practice answering cold.</p>}
+            </Card>
           )}
         </div>
 
-        <div className="stack">
+        <div className="span-5 stack-4">
           {phase === 'read' && (
-            <div className="card">
-              <h2>Before you start</h2>
-              <ul className="small">
-                <li>Prep time: <b>{prep ? `${prep / 60} minutes` : 'prepared in advance'}</b>. Presentation: <b>up to {talk / 60} minutes</b>.</li>
-                <li>Read the PIs first. Each one is worth 10 points.</li>
-                <li>{team ? 'Split the PIs with your partner now.' : 'Plan one concrete idea per PI.'}</li>
-                <li>Want a real judge? Hand a partner this screen with <b>Judge view</b> on.</li>
+            <Card title="Before you start">
+              <ul className="sm t2">
+                <li>Prep time: <span className="mono" style={{ color: 'var(--text)' }}>{prep ? `${prep / 60} min` : 'prepared in advance'}</span>. Presentation: <span className="mono" style={{ color: 'var(--text)' }}>up to {talk / 60} min</span>.</li>
+                <li>Read the performance indicators first. Each is worth 10 points.</li>
+                <li>{team ? 'Split the indicators with your partner now.' : 'Plan one concrete idea per indicator.'}</li>
+                <li>Practicing with a partner? Turn on judge view and hand them the screen.</li>
               </ul>
-              <button className="btn primary" onClick={() => setPhase(prep ? 'prep' : 'present')}>{prep ? 'Start prep →' : 'Go to presentation →'}</button>
-            </div>
+              <button className="btn btn-primary" style={{ marginTop: 16 }} onClick={() => setPhase(prep ? 'prep' : 'present')}>{prep ? 'Start prep' : 'Go to presentation'}<I as={ArrowRight} size={14} /></button>
+            </Card>
           )}
           {phase === 'prep' && (
             <>
               <Timer seconds={prep} label="Prep time" onDone={() => setPhase('present')} />
-              <div className="card">
-                <label>Prep notes (you can use these while presenting)</label>
-                <textarea style={{ minHeight: 220 }} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={'Opening:\nPI 1:\nPI 2:\nPI 3:\nPI 4:\nPI 5:\nRecommendation:\nClose:'} />
-                <button className="btn primary" style={{ marginTop: '.6rem' }} onClick={() => setPhase('present')}>Ready to present →</button>
-              </div>
+              <Card title="Prep notes" meta="visible while presenting">
+                <textarea className="textarea" style={{ minHeight: 220 }} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={'Opening:\nPI 1:\nPI 2:\nPI 3:\nPI 4:\nPI 5:\nRecommendation:\nClose:'} />
+                <button className="btn btn-primary" style={{ marginTop: 12 }} onClick={() => setPhase('present')}>Ready to present<I as={ArrowRight} size={14} /></button>
+              </Card>
             </>
           )}
           {phase === 'present' && (
             <>
-              <Timer seconds={talk} label="Presentation (including judge questions)" onDone={() => setPhase('score')} />
-              {notes && <div className="card"><h3>Your notes</h3><p className="situation small">{notes}</p></div>}
-              <div className="card small muted">Tip: record yourself on your phone. Watching it back once is worth three more practice runs.</div>
-              <button className="btn primary" onClick={() => setPhase('score')}>Done, score it →</button>
+              <Timer seconds={talk} label="Presentation and judge questions" onDone={() => setPhase('score')} />
+              {notes && <Card title="Your notes"><p className="prose sm">{notes}</p></Card>}
+              <p className="xs t3">Record yourself on your phone. Watching it back once is worth several more practice runs.</p>
+              <button className="btn btn-primary" onClick={() => setPhase('score')}>Done, score it<I as={ArrowRight} size={14} /></button>
             </>
           )}
           {phase === 'score' && (
-            <div className="card">
-              <div className="row between"><h2>Score sheet</h2><div className="timer" style={{ fontSize: '2rem' }}>{total}<span className="muted" style={{ fontSize: '1rem' }}>/100</span></div></div>
-              <p className="tiny muted">{sell ? 'Practice sheet for selling events (not the official form).' : 'Mirrors the 2026-27 DECA evaluation structure: Novice, Developing, Proficient, Exemplary.'} Score honestly or have your partner score you.</p>
+            <Card title="Score sheet" actions={<span className="mono" style={{ fontSize: 20, fontWeight: 600 }}>{total}<span className="t3" style={{ fontSize: 13 }}>/100</span></span>}
+              foot={<div className="row"><button className="btn btn-primary" onClick={save} disabled={saved}><I as={saved ? Check : Save} size={14} />{saved ? 'Saved' : 'Save to my progress'}</button>{onNew && <button className="btn" onClick={onNew}><I as={Shuffle} size={14} />Next drill</button>}</div>}>
+              <p className="xs t3">{sell ? 'Practice sheet for selling events, not the official form.' : 'Follows the 2026–27 DECA evaluation structure.'} Score honestly or have your partner score you.</p>
               {groups.map((g) => (
-                <div key={g} style={{ marginTop: '.8rem' }}>
-                  <div className="row between"><b className="small">{g}</b><span className="small muted">{rows.filter((r) => r.group === g).reduce((a, r) => a + (sc[r.k] || 0), 0)}/{rows.filter((r) => r.group === g).reduce((a, r) => a + r.m, 0)}</span></div>
-                  {rows.filter((r) => r.group === g).map((r) => (
-                    <div key={r.k} style={{ padding: '.4rem 0' }}>
-                      <div className="small" style={{ marginBottom: '.25rem' }}>{r.l}</div>
-                      {sell ? <input type="range" min="0" max={r.m} value={sc[r.k] || 0} onChange={(e) => setSc({ ...sc, [r.k]: +e.target.value })} /> : <Scale max={r.m} bands={bandsFor(r.m)} value={sc[r.k]} onChange={(v) => setSc({ ...sc, [r.k]: v })} />}
-                    </div>
-                  ))}
+                <div key={g} style={{ marginTop: 18 }}>
+                  <div className="row between" style={{ marginBottom: 8 }}><span className="label">{g}</span><span className="xs mono t3">{rows.filter((r) => r.group === g).reduce((a, r) => a + (sc[r.k] || 0), 0)}/{rows.filter((r) => r.group === g).reduce((a, r) => a + r.m, 0)}</span></div>
+                  <div className="stack-3">
+                    {rows.filter((r) => r.group === g).map((r) => (
+                      <div key={r.k}>
+                        <div className="sm" style={{ marginBottom: 6 }}>{r.l}</div>
+                        {sell ? <div className="row nowrap"><input type="range" min="0" max={r.m} value={sc[r.k] || 0} onChange={(e) => setSc({ ...sc, [r.k]: +e.target.value })} /><span className="mono xs t2" style={{ width: 44, textAlign: 'right' }}>{sc[r.k] || 0}/{r.m}</span></div> : <Scale max={r.m} value={sc[r.k]} onChange={(v) => setSc({ ...sc, [r.k]: v })} />}
+                      </div>
+                    ))}
+                  </div>
                 </div>
               ))}
-              <label style={{ marginTop: '.8rem' }}>What to fix next time</label>
-              <textarea value={notes} onChange={(e) => setNotes(e.target.value)} />
-              <div className="row" style={{ marginTop: '.6rem' }}>
-                <button className="btn primary" onClick={save} disabled={saved}>{saved ? 'Saved ✓' : 'Save to my progress'}</button>
-                {onNew && <button className="btn" onClick={onNew}>⚡ Next drill</button>}
-              </div>
-            </div>
+              <label className="field" style={{ marginTop: 18, display: 'block' }}><span className="label">What to fix next time</span><textarea className="textarea" value={notes} onChange={(e) => setNotes(e.target.value)} /></label>
+            </Card>
           )}
         </div>
       </div>

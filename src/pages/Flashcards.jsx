@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, Check, RotateCcw, Repeat } from 'lucide-react';
 import { DECKS } from '../data/flashcards.js';
 import { QUESTIONS } from '../lib/bank.js';
 import { EXAMS } from '../data/events.js';
 import { useStore, setState, shuffle, logActivity, today } from '../lib/store.js';
+import { I, PageHeader, Seg, Meter } from '../components/ui.jsx';
 
-const qDecks = Object.fromEntries(Object.entries(QUESTIONS).map(([k, arr]) => [`Q&A: ${EXAMS[k].short}`, arr.map((q) => [q.q, `${q.correct}\n\n${q.why}`, q.id])]));
-const ALL = {
-  ...Object.fromEntries(Object.entries(DECKS).map(([k, arr]) => [k, arr.map(([f, b]) => [f, b, `${k}:${f}`])])),
-  ...qDecks,
-};
+const GLOSSARY = Object.fromEntries(Object.entries(DECKS).map(([k, arr]) => [k, arr.map(([f, b]) => [f, b, `${k}:${f}`])]));
+const QDECKS = Object.fromEntries(Object.entries(QUESTIONS).map(([k, arr]) => [`${EXAMS[k].short} questions`, arr.map((q) => [q.q, `${q.correct}\n\n${q.why}`, q.id, true])]));
+const ALL = { ...GLOSSARY, ...QDECKS };
 const addDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-CA'); };
 const BOX_DAYS = [0, 1, 3, 7, 14];
 
@@ -16,32 +16,35 @@ export default function Flashcards({ params }) {
   const s = useStore();
   const [deck, setDeck] = useState(params.deck && ALL[params.deck] ? params.deck : null);
   const [mode, setMode] = useState('due');
-  if (!deck) {
-    return (
-      <div>
-        <h1>Flashcards</h1>
-        <p className="muted">Spaced repetition: cards you know come back less often, cards you miss come back tomorrow. Space to flip, → if you knew it, ← if you are still learning.</p>
-        <div className="tabs" style={{ marginTop: '1rem' }}>
-          <button className={mode === 'due' ? 'on' : ''} onClick={() => setMode('due')}>Due + new cards</button>
-          <button className={mode === 'all' ? 'on' : ''} onClick={() => setMode('all')}>Whole deck</button>
-        </div>
-        <div className="grid g3">
-          {Object.entries(ALL).map(([name, cards]) => {
-            const known = cards.filter((c) => (s.cards[c[2]]?.box || 0) >= 3).length;
-            const due = cards.filter((c) => !s.cards[c[2]] || s.cards[c[2]].due <= today()).length;
-            return (
-              <button key={name} className="card" style={{ textAlign: 'left', color: 'inherit' }} onClick={() => setDeck(name)}>
-                <h3>{name}</h3>
-                <p className="small muted">{cards.length} cards · {due} due · {known} mastered</p>
-                <div className="bar" style={{ marginTop: '.5rem' }}><i style={{ width: `${(known / cards.length) * 100}%` }} /></div>
-              </button>
-            );
-          })}
-        </div>
+  if (deck) return <Study key={deck + mode} name={deck} cards={ALL[deck]} mode={mode} onExit={() => setDeck(null)} />;
+
+  const Group = ({ title, decks }) => (
+    <section className="stack-3">
+      <span className="label">{title}</span>
+      <div className="grid cols-3 gap-4">
+        {Object.entries(decks).map(([name, cards]) => {
+          const known = cards.filter((c) => (s.cards[c[2]]?.box || 0) >= 3).length;
+          const due = cards.filter((c) => !s.cards[c[2]] || s.cards[c[2]].due <= today()).length;
+          return (
+            <button key={name} className="ecard" style={{ textAlign: 'left' }} onClick={() => setDeck(name)}>
+              <div className="name">{name}</div>
+              <div className="row xs t3 mono" style={{ gap: 12 }}><span>{cards.length} cards</span><span>{due} due</span><span>{known} mastered</span></div>
+              <div style={{ marginTop: 'auto', paddingTop: 6 }}><Meter value={(known / cards.length) * 100} accent /></div>
+            </button>
+          );
+        })}
       </div>
-    );
-  }
-  return <Study key={deck + mode} name={deck} cards={ALL[deck]} mode={mode} onExit={() => setDeck(null)} />;
+    </section>
+  );
+
+  return (
+    <div className="stack-6">
+      <PageHeader eyebrow="Practice" title="Flashcards" sub="Spaced repetition: cards you know come back less often, cards you miss come back tomorrow. Space flips, right arrow means you knew it, left means still learning."
+        actions={<Seg options={[['due', 'Due and new'], ['all', 'Whole deck']]} value={mode} onChange={setMode} />} />
+      <Group title="Glossary decks" decks={GLOSSARY} />
+      <Group title="Practice question decks" decks={QDECKS} />
+    </div>
+  );
 }
 
 function Study({ name, cards, mode, onExit }) {
@@ -84,29 +87,33 @@ function Study({ name, cards, mode, onExit }) {
 
   if (!card) {
     return (
-      <div className="hero">
-        <h1>Deck complete</h1>
-        <p>{stats.know} known · {stats.learn} still learning. Missed cards come back tomorrow.</p>
-        <div className="row"><button className="btn primary" onClick={onExit}>Back to decks</button></div>
+      <div className="stack-6">
+        <PageHeader back={['#/flashcards', 'Decks']} eyebrow={name} title="Deck complete" sub={`${stats.know} known, ${stats.learn} still learning. Missed cards come back tomorrow.`}
+          actions={<button className="btn btn-primary" onClick={onExit}>Back to decks</button>} />
       </div>
     );
   }
+  const [front, back, , isQ] = card;
+  const [answer, ...rest] = back.split('\n\n');
   return (
-    <div style={{ maxWidth: 680 }}>
-      <div className="row between">
-        <button className="btn sm ghost" onClick={onExit}>← Decks</button>
-        <span className="muted small">{name} · {i + 1}/{queue.length}</span>
-        <span className="small"><span style={{ color: 'var(--good)' }}>{stats.know}✓</span> <span style={{ color: 'var(--bad)' }}>{stats.learn}✗</span></span>
+    <div className="stack-4" style={{ maxWidth: 720, margin: '0 auto' }}>
+      <div className="row between nowrap">
+        <button className="btn btn-sm btn-ghost" onClick={onExit}><I as={ArrowLeft} size={14} />Decks</button>
+        <span className="mono xs t2">{name} · {i + 1}/{queue.length}</span>
+        <span className="mono xs"><span style={{ color: 'var(--good)' }}>{stats.know}</span><span className="t3"> / </span><span style={{ color: 'var(--bad)' }}>{stats.learn}</span></span>
       </div>
-      <div className={`flash ${flip ? 'flip' : ''}`} style={{ marginTop: '1rem' }} onClick={() => setFlip(!flip)}>
-        <div className="inner">
-          <div className="face"><div style={{ whiteSpace: 'pre-wrap' }}>{card[0]}<div className="tiny muted" style={{ marginTop: '1rem' }}>tap or press space to flip</div></div></div>
-          <div className="face back"><div style={{ whiteSpace: 'pre-wrap' }}>{card[1]}</div></div>
-        </div>
-      </div>
-      <div className="row" style={{ justifyContent: 'center', marginTop: '1rem' }}>
-        <button className="btn" disabled={!flip} onClick={() => grade(false)}>← Still learning</button>
-        <button className="btn primary" disabled={!flip} onClick={() => grade(true)}>Knew it →</button>
+      <Meter value={(i / queue.length) * 100} accent />
+      <button className={`flash ${flip ? 'back' : ''}`} onClick={() => setFlip(!flip)} aria-label="Flip card">
+        <span className="side label">{flip ? (isQ ? 'Answer' : 'Definition') : isQ ? 'Question' : 'Term'}</span>
+        <div className="face">{flip ? (isQ ? <><b>{answer}</b>{rest.join('\n\n')}</> : back) : front}</div>
+      </button>
+      <div className="row" style={{ justifyContent: 'center' }}>
+        {!flip ? <button className="btn" onClick={() => setFlip(true)}><I as={Repeat} size={14} />Flip<span className="kbd" style={{ marginLeft: 4 }}>space</span></button> : (
+          <>
+            <button className="btn" onClick={() => grade(false)}><I as={RotateCcw} size={14} />Still learning</button>
+            <button className="btn btn-primary" onClick={() => grade(true)}><I as={Check} size={14} />Knew it</button>
+          </>
+        )}
       </div>
     </div>
   );

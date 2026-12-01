@@ -68,4 +68,9 @@ export function shuffle(a) {
   for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; }
   return b;
 }
-export const daysUntil = (iso) => Math.ceil((new Date(iso + 'T08:00:00') - new Date()) / 86400000);
+// Whole calendar days from today (local) to an ISO date. Rolls over at midnight.
+export const daysUntil = (iso) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  const t = new Date();
+  return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(t.getFullYear(), t.getMonth(), t.getDate())) / 86400000);
+};

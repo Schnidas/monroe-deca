@@ -1,9 +1,13 @@
 import { useState } from 'react';
+import { Play, CalendarDays } from 'lucide-react';
 import { WRITTEN, PENALTY } from '../data/written.js';
 import { byCode, OFFICIAL } from '../data/events.js';
 import { useStore, setState } from '../lib/store.js';
+import { I, PageHeader, Card, Ext, Meter } from '../components/ui.jsx';
 
 const groupFor = (code) => Object.entries(WRITTEN).find(([, g]) => g.events.includes(code))?.[0];
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII'];
+const SELLING = ['PSE', 'HTPS', 'FCE'];
 
 export default function Written({ params }) {
   const s = useStore();
@@ -20,75 +24,106 @@ export default function Written({ params }) {
   const isDeck = ['EIP', 'ESB', 'IMCE', 'IMCP', 'IMCS', 'SMG'].includes(code);
   const pen = isDeck ? PENALTY.deck : PENALTY.written;
   const allEvents = Object.values(WRITTEN).flatMap((x) => x.events);
+  const totalItems = (g.sections ? g.sections.reduce((a, x) => a + x[3].length, 0) : 0) + (outline ? outline.length : 0) + (SELLING.includes(code) ? 0 : pen.length);
   const checks = Object.values(w.checked).filter(Boolean).length;
+  const Check = ({ k, children }) => (
+    <label className="row nowrap" style={{ alignItems: 'flex-start', gap: 10, padding: '6px 0', cursor: 'pointer' }}>
+      <input type="checkbox" checked={!!w.checked[k]} onChange={() => toggle(k)} style={{ marginTop: 2 }} /><span className="sm" style={{ color: w.checked[k] ? 'var(--text-3)' : 'var(--text)' }}>{children}</span>
+    </label>
+  );
 
   return (
-    <div>
-      <h1>Written & prepared event coach</h1>
-      <p className="muted">Section-by-section coaching notes, point values, a working checklist and a penalty-point compliance check. Your notes and checks save automatically. You write it; this keeps you on track.</p>
-      <div className="row" style={{ margin: '1rem 0' }}>
-        <select style={{ maxWidth: 420 }} value={code} onChange={(ev) => setCode(ev.target.value)}>
-          {allEvents.map((c) => <option key={c} value={c}>{c} · {byCode(c).name}</option>)}
-        </select>
-        <a className="btn" href={e.url} target="_blank" rel="noreferrer">Official guidelines ↗</a>
-        <a className="btn" href={OFFICIAL.penalty} target="_blank" rel="noreferrer">Penalty checklist ↗</a>
-      </div>
+    <div className="stack-6">
+      <PageHeader eyebrow="Practice" title="Written event coach"
+        sub="Required outlines, point values, section notes, a working checklist and a penalty-point check. Notes and checks save automatically. You write the entry; this keeps it on track."
+        actions={<select className="select" style={{ width: 320 }} value={code} onChange={(ev) => setCode(ev.target.value)}>{allEvents.map((c) => <option key={c} value={c}>{c} · {byCode(c).name}</option>)}</select>} />
 
-      <div className="hero">
-        <div className="row"><span className="pill o">{e.code}</span><span className="pill">{gName}</span><span className="pill">{checks} items checked</span></div>
-        <h2 style={{ marginTop: '.6rem' }}>{e.name}</h2>
-        <p>{g.format}</p>
-        {g.topic && <p className="muted">{g.topic}</p>}
-      </div>
-
-      {g.sections && g.sections.map(([title, pts, coach, items], i) => (
-        <div key={title} className="card">
-          <div className="row between"><h3>{title}</h3><span className="pill o">{pts} pts</span></div>
-          <p className="small">{coach}</p>
-          {items.map((it, k) => (
-            <label key={k} className="check"><input type="checkbox" checked={!!w.checked[`${i}-${k}`]} onChange={() => toggle(`${i}-${k}`)} /><span className="small" style={{ color: 'var(--text)' }}>{it}</span></label>
-          ))}
-          <textarea placeholder="Your notes, data points or draft bullets for this section…" value={w.notes[title] || ''} onChange={(ev) => note(title, ev.target.value)} style={{ marginTop: '.4rem' }} />
+      <div className="grid-12">
+        <div className="span-8">
+          <Card title={e.name} meta={`${e.code} · ${gName}`} className="fill">
+            <div className="stack-3">
+              <p>{g.format}</p>
+              {g.topic && <p className="t2">{g.topic}</p>}
+              <div className="row"><Ext href={e.url}>Official guidelines</Ext><Ext href={OFFICIAL.penalty}>Penalty checklist</Ext></div>
+            </div>
+          </Card>
         </div>
-      ))}
+        <div className="span-4">
+          <Card title="Progress" className="fill">
+            <div className="kpi" style={{ padding: 0 }}>
+              <div className="val"><b>{checks}</b><span>of {totalItems} items checked</span></div>
+              <Meter value={totalItems ? (checks / totalItems) * 100 : 0} accent />
+            </div>
+          </Card>
+        </div>
+      </div>
+
+      {g.sections && (
+        <section className="stack-3">
+          <span className="label">Written entry sections</span>
+          {g.sections.map(([title, pts, coach, items], i) => (
+            <Card key={title} title={title} actions={<span className="chip">{pts} pts</span>}>
+              <div className="grid-12" style={{ gap: 20 }}>
+                <div className="span-6 stack-2">
+                  <p className="sm t2">{coach}</p>
+                  <div>{items.map((it, k) => <Check key={k} k={`${i}-${k}`}>{it}</Check>)}</div>
+                </div>
+                <div className="span-6"><textarea className="textarea" style={{ height: '100%', minHeight: 120 }} placeholder="Notes, data points or draft bullets for this section" value={w.notes[title] || ''} onChange={(ev) => note(title, ev.target.value)} /></div>
+              </div>
+            </Card>
+          ))}
+        </section>
+      )}
 
       {outline && (
-        <div className="card">
-          <h2>Required outline</h2>
-          <p className="small muted">Follow this order exactly. Extra subsections are fine, skipped sections cost points.</p>
-          {outline.map((sec, i) => (
-            <div key={sec} style={{ borderBottom: '1px solid var(--line)', padding: '.5rem 0' }}>
-              <label className="check"><input type="checkbox" checked={!!w.checked[`o-${i}`]} onChange={() => toggle(`o-${i}`)} /><b className="small" style={{ color: 'var(--text)' }}>{['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII'][i]}. {sec}</b></label>
-              <textarea placeholder="Notes for this section…" value={w.notes[sec] || ''} onChange={(ev) => note(sec, ev.target.value)} style={{ minHeight: 60 }} />
-            </div>
-          ))}
-        </div>
+        <Card title="Required outline" meta="follow this order" body={false}>
+          <p className="sm t2" style={{ padding: '14px 20px 0' }}>Extra subsections are fine. Skipping a required section costs points.</p>
+          <div className="list" style={{ marginTop: 10 }}>
+            {outline.map((sec, i) => (
+              <div key={sec} className="lrow" style={{ alignItems: 'flex-start' }}>
+                <input type="checkbox" checked={!!w.checked[`o-${i}`]} onChange={() => toggle(`o-${i}`)} style={{ marginTop: 3 }} aria-label={`Mark ${sec} done`} />
+                <span className="mono xs t3" style={{ width: 34, paddingTop: 2 }}>{ROMAN[i]}</span>
+                <div className="grow stack-2">
+                  <div className="sm" style={{ fontWeight: 500 }}>{sec}</div>
+                  <textarea className="textarea" style={{ minHeight: 56 }} placeholder="Notes for this section" value={w.notes[sec] || ''} onChange={(ev) => note(sec, ev.target.value)} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
       )}
 
       {g.tips && (
-        <div className="card">
-          <h2>Coaching tips</h2>
-          <ul>{g.tips.map((t) => <li key={t} style={{ marginBottom: '.35rem' }}>{t}</li>)}</ul>
-        </div>
+        <Card title="Coaching tips">
+          <ol className="pi-list">{g.tips.map((t) => <li key={t}>{t}</li>)}</ol>
+        </Card>
       )}
 
-      {code !== 'PSE' && code !== 'HTPS' && code !== 'FCE' && (
-        <div className="card">
-          <h2>Compliance check before you submit</h2>
-          <p className="small muted">Each miss costs penalty points. Check every box before submission.</p>
-          <table><thead><tr><th></th><th>Requirement</th><th>Penalty</th></tr></thead><tbody>
-            {pen.map(([txt, p], i) => (
-              <tr key={i}><td><input type="checkbox" style={{ width: 'auto' }} checked={!!w.checked[`pen-${i}`]} onChange={() => toggle(`pen-${i}`)} /></td><td className="small">{txt}</td><td className="small">{p}</td></tr>
-            ))}
-          </tbody></table>
-        </div>
+      {!SELLING.includes(code) && (
+        <Card title="Compliance check" meta="before you submit" body={false}>
+          <table className="table">
+            <thead><tr><th style={{ width: 40 }} /><th>Requirement</th><th className="r">Penalty</th></tr></thead>
+            <tbody>
+              {pen.map(([txt, p], i) => (
+                <tr key={i}>
+                  <td><input type="checkbox" checked={!!w.checked[`pen-${i}`]} onChange={() => toggle(`pen-${i}`)} aria-label="Done" /></td>
+                  <td style={{ color: w.checked[`pen-${i}`] ? 'var(--text-3)' : undefined }}>{txt}</td>
+                  <td className="r mono t2">{p}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
       )}
 
-      <div className="card">
-        <h2>Presentation practice</h2>
-        <p className="small">Run your presentation with a timer and a partner asking questions. Judges score presentation technique, so rehearse the full 15 minutes at least three times before competition.</p>
-        <a className="btn primary" href={['PSE', 'HTPS', 'FCE'].includes(code) ? `#/roleplays/sell-${code}` : '#/plan'}>{['PSE', 'HTPS', 'FCE'].includes(code) ? 'Practice with timer + score sheet' : 'Schedule practice runs in my plan'}</a>
-      </div>
+      <Card title="Presentation practice">
+        <div className="row between">
+          <p className="sm t2 grow" style={{ minWidth: 260 }}>Judges score presentation technique. Rehearse the full 15 minutes with a partner asking questions at least three times before competition.</p>
+          {SELLING.includes(code)
+            ? <a className="btn btn-primary" href={`#/roleplays/sell-${code}`}><I as={Play} size={14} />Practice with timer</a>
+            : <a className="btn" href="#/plan"><I as={CalendarDays} size={14} />Schedule practice runs</a>}
+        </div>
+      </Card>
     </div>
   );
 }
