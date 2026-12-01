@@ -65,14 +65,14 @@ function useOutside(ref, on, fn) {
   }, [on]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
-// Searchable multi-select of all events, grouped by DECA category.
+// Searchable multi-select of all events, grouped by DECA category. onChange receives an updater function.
 export function EventPicker({ value, onChange, filter = () => true, placeholder = 'Select your DECA events' }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const ref = useRef();
   useOutside(ref, open, () => setOpen(false));
   const list = EVENTS.filter(filter).filter((e) => !q || (e.code + ' ' + e.name).toLowerCase().includes(q.toLowerCase()));
-  const toggle = (c) => onChange(value.includes(c) ? value.filter((x) => x !== c) : [...value, c]);
+  const toggle = (c) => onChange((cur) => (cur.includes(c) ? cur.filter((x) => x !== c) : [...cur, c]));
   return (
     <div className="combo" ref={ref}>
       <button type="button" className={`combo-trigger ${open ? 'open' : ''}`} onClick={() => setOpen(!open)} aria-expanded={open}>
