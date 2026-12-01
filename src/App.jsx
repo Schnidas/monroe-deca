@@ -71,7 +71,7 @@ export default function App() {
         </nav>
       </aside>
       <main className="main">
-        {page}
+        <div key={hash}>{page}</div>
         <div className="foot">
           {CHAPTER.name} study hub, built by and for {CHAPTER.school} DECA members. Not affiliated with or endorsed by DECA Inc.
           Event names are used for identification only. Practice questions and role-plays are original study material, not official DECA content;

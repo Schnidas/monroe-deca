@@ -36,7 +36,7 @@ function Setup({ params, onStart }) {
         <div className="card stack">
           <div>
             <label>Exam</label>
-            <select value={exam} onChange={(e) => { setExam(e.target.value); setArea(''); }}>
+            <select value={exam} onChange={(e) => { setExam(e.target.value); setArea(''); if (e.target.value === 'pfl' && mode === 'pi') setMode('practice'); }}>
               {Object.entries(EXAMS).map(([k, v]) => <option key={k} value={k}>{v.name}</option>)}
             </select>
             <p className="tiny muted">{exam === 'core' ? 'Used by all Principles events.' : exam === 'pfl' ? 'Personal Financial Literacy event.' : 'Cluster exams include Business Administration Core questions too.'} {pool.length} questions in this bank.</p>
@@ -44,7 +44,7 @@ function Setup({ params, onStart }) {
           <div>
             <label>Mode</label>
             <div className="tabs">
-              {[['practice', 'Practice (instant feedback)'], ['exam', 'Timed exam'], ['pi', 'PI drill'], ['missed', `Missed questions (${missedIds.length})`]].map(([k, l]) => (
+              {[['practice', 'Practice (instant feedback)'], ['exam', 'Timed exam'], ['pi', 'PI drill'], ['missed', `Missed questions (${missedIds.length})`]].filter(([k]) => !(k === 'pi' && exam === 'pfl')).map(([k, l]) => (
                 <button key={k} className={mode === k ? 'on' : ''} onClick={() => setMode(k)}>{l}</button>
               ))}
             </div>
