@@ -9,7 +9,7 @@ import { generate } from './Plan.jsx';
 
 const fmt = (iso, o = { month: 'short', day: 'numeric', year: 'numeric' }) => new Date(iso + 'T12:00').toLocaleDateString('en-US', o);
 
-export function Countdown({ d }) {
+export function Countdown({ d, sub }) {
   const left = Math.max(0, daysUntil(d.date));
   const total = Math.max(1, daysUntil(d.date) - daysUntil(CHAPTER.seasonStart));
   const elapsed = Math.min(100, Math.max(0, ((total - left) / total) * 100));
@@ -19,6 +19,13 @@ export function Countdown({ d }) {
       <div className="read"><b>{left}</b><span>{left === 1 ? 'day left' : 'days left'}</span></div>
       <div className="track"><i style={{ width: `${elapsed}%` }} /></div>
       <div className="foot">{d.id === 'area' ? 'Confirm date with advisor' : d.place}</div>
+      {sub && (
+        <div className="sub-date">
+          <span className="label mono">{sub.label}</span>
+          <span className="mono">{fmt(sub.date)}</span>
+          <b className="mono">{Math.max(0, daysUntil(sub.date))}d</b>
+        </div>
+      )}
     </div>
   );
 }
@@ -26,7 +33,9 @@ export function Countdown({ d }) {
 export default function Home({ params }) {
   const s = useStore();
   const showSetup = params.setup === '1' || (!s.profile.name && !s.profile.skipped);
-  const next = CHAPTER.dates.find((d) => daysUntil(d.date) >= 0) || CHAPTER.dates[CHAPTER.dates.length - 1];
+  const main = CHAPTER.dates.filter((d) => !d.secondary);
+  const next = main.find((d) => daysUntil(d.date) >= 0) || main[main.length - 1];
+  const sub = CHAPTER.dates.find((d) => d.secondary && daysUntil(d.date) >= 0);
   const str = streak(s.activity);
   const recent = s.tests.slice(-10);
   const avg = recent.length ? Math.round(recent.reduce((a, t) => a + (t.correct / t.total) * 100, 0) / recent.length) : null;
@@ -40,7 +49,7 @@ export default function Home({ params }) {
         dot eyebrow="2026–27 Bearcat season"
         title={first ? `Welcome back, ${first}` : `Welcome to ${CHAPTER.name}`}
         sub={CHAPTER.tagline}
-        actions={<Countdown d={next} />}
+        actions={<Countdown d={next} sub={sub} />}
       />
 
       <div className="kpis">

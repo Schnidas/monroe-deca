@@ -9,6 +9,7 @@ export const CHAPTER = {
   seasonStart: '2026-09-02',
   // Key competition dates. Confirm the Area date with your advisor.
   dates: [
+    { id: 'exam', label: 'Cluster exam', date: '2026-12-14', place: 'Location: check with advisor', note: 'Cluster exam testing date.', secondary: true },
     { id: 'area', label: 'Area Competition', date: '2027-01-09', place: 'Confirm location with advisor', note: 'Area competition, January 9, 2027.' },
     { id: 'scdc', label: 'Washington DECA SCDC', date: '2027-02-25', place: 'Bellevue, WA', note: 'State Career Development Conference, Feb 25-27, 2027.' },
     { id: 'icdc-written', label: 'ICDC prepared event submissions due', date: '2027-03-30', place: 'Online', note: 'For ICDC qualifiers in prepared events.' },

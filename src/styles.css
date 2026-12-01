@@ -176,6 +176,9 @@ input[type='range'] { accent-color: var(--accent); width: 100%; }
 .countdown .read b { font-family: var(--mono); font-size: 28px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.1; }
 .countdown .read span { font-size: 13px; color: var(--text-2); }
 .countdown .foot { font-size: 11.5px; color: var(--text-3); margin-top: 8px; }
+.countdown .sub-date { display: flex; align-items: baseline; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line-soft); font-size: 11px; color: var(--text-2); }
+.countdown .sub-date .label { font-size: 10.5px; flex: 1; }
+.countdown .sub-date b { font-size: 13px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
 .track { height: 3px; border-radius: 3px; background: var(--raised); overflow: hidden; }
 .track > i { display: block; height: 100%; background: var(--accent); }
 .meter { height: 4px; border-radius: 4px; background: var(--raised); overflow: hidden; }
